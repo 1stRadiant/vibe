@@ -7931,6 +7931,7 @@ function withPose(fn){
   if (mage && hover){ g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(P.x, GROUND + 2, 12, 3, 0, 0, 6.283); g.fill(); }
 }
 const NEWS = [
+  {v: "v291", when: "Voices line up", title: "Every voice line plays in full", items: ["Some phones add a hidden label to an MP3 when it is downloaded. On a site hosting the game, that label pushed every narrator recording out of line, so each line was cut short and its ending played at the start of the next. The game now skips such labels, so every line plays from its first word to its last."]},
   {v: "v290", when: "The narrator, uninterrupted", title: "The narrator is no longer cut off", items: ["While the narrator is speaking, battle cries and passing remarks from heroes and companions no longer cut him off.", "In conversations, spoken lines now appear at the pace of the voice, so the words finish as the voice does and you hear every line in full before moving on. A first tap still shows the whole line at once."]},
   {v: "v289", when: "Quests with depth", title: "Quests that feel like quests, and a narrator who finishes", items: ["Hunts are now a proper journey: thin out about twice as many, follow glowing signs to where they come from (F to examine), clear their den, then bring down the beast that leads them, with story beats along the way.", "Gathering quests ask for twice as much and end with the creature guarding the best of it. After a boss falls, you search what it guarded and hunt down its scattered brood. Tales, prayers and canto readings end with something that followed you.", "Saga fights come in waves: the first group, more from just out of sight, then their captain. Saga chores like planting, harvesting and drilling take a little longer.", "The narrator's lines on screen now wait for his voice to finish before the next one, and auto-advancing conversations wait for the voice too."]},
   {v: "v288", when: "The narrator, in full", title: "Every narrator line is spoken", items: ["The narrator now has a recorded voice for every line, including the Unwritten pages and whispering stones, the door in Emberwatch, and the statues of your deeds.", "A narrator line that was on screen when a conversation began is no longer thrown away: it waits, then is shown and spoken in full when the conversation ends."]},
@@ -28281,6 +28282,14 @@ const V115 = {dlg:0};
     try { const D = RM.dlg; if (D){ const [who, s] = D.lines[D.i], hit = VOX.on && voxFind(vcKey(who), s); D.vrate = null; if (hit){ const secs = hit.reduce((a, c) => a + c[2], 0)/4000; D.vrate = Math.max(9, Math.min(70, s.length/Math.max(.8, secs*.92))); } } } catch(e){}
     return r; } finally { V115.dlg--; } }; }
 { const _v = vcSay; vcSay = function(who, text, o){ try { if (!V115.dlg && vcKey(who) !== 'narrator' && n114Talking()) return; } catch(e){} return _v.apply(this, arguments); }; }
+/* ---------- VOICE FILES THAT HAVE PICKED UP A TAG ----------
+   Some phones add a hidden label (an "ID3 tag") to the front of an MP3 when it is downloaded. That pushes every
+   recording in the file along by a few thousand bytes, so each line started early and was cut short, with its ending
+   played at the start of the next line. The game now spots and skips such a label, so the voices line up again. */
+function voxStripTag(buf){ try { const u = new Uint8Array(buf); if (u.length > 10 && u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33){ const n = ((u[6] & 127) << 21) | ((u[7] & 127) << 14) | ((u[8] & 127) << 7) | (u[9] & 127), skip = 10 + n + ((u[5] & 16) ? 10 : 0); if (skip < u.length) return buf.slice(skip); } } catch(e){} return buf; }
+{ const _vp = voxPack; voxPack = function(name){ const P = VOX_REC.packs, have = P[name]; if (have && have._s116) return have;
+  const p = _vp.call(this, name).then(voxStripTag); p._s116 = true; P[name] = p; p.catch(() => { if (P[name] === p) delete P[name]; }); return p; }; }
+
 
 
 
